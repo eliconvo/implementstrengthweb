@@ -377,3 +377,9 @@ output:not(:empty) {
 output {
   pointer-events: none;
 }
+nav:empty, [hidden] { display: none; }
+.gate { max-width: 430px; margin: 5vh auto; }
+.email, #pending { overflow-wrap: anywhere; }
+#pending { text-align: center; padding: 8px; color: var(--accent); }
+summary { cursor: pointer; color: var(--muted); margin: 12px 0; }
+button:disabled { opacity: .55; cursor: wait; }

@@ -1,8 +1,10 @@
-const version = "implement-v1";
+const version = "implement-v2";
 const assets = [
   "/",
   "/index.html",
   "/app.js",
+  "/account.js",
+  "/vendor/supabase-2.121.0.js",
   "/style.css",
   "/logo.png",
   "/manifest.webmanifest",

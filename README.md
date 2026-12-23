@@ -1,33 +1,27 @@
-# Implement Strength
+# Implement Strength Web
 
-A standalone, mobile-first web port of the Kotlin training log. HTML, CSS and JavaScript are served directly from public/. No build or account is required.
+Serve the static files in public/ over HTTPS. The app uses Supabase email/password accounts, private cloud saves and a per-account browser cache. No build is required.
 
-## Local use
+## Existing athletes
 
-From the extracted project root, run `python3 -m http.server 8080 --directory public` and open http://localhost:8080. Use localhost or HTTPS for offline caching, sharing and UUID generation. Opening index.html directly will not enable all features.
+Open the updated app on the same domain, browser and device that held your log. Create an account, confirm your email and sign in. Accept the prompt to move your profile, photo, units, catalog, events and workouts. The app stores the log under the signed-in account on this device before it removes the old browser keys. Wait for **Saved to your account** in Profile before clearing site data or switching devices.
 
-## Publish
+Cancel leaves the old data in place. Use **Profile → Move old browser data** later on that browser. If the account already has data, moving the old log replaces the whole account log after confirmation. **Profile → Import an older backup** also accepts version 1 Android or web files. There is no automatic sync with the native Android app.
 
-Create an empty GitHub repository. Upload public/ and vercel.json alongside this README at its root. Alternatively, from this directory with GitHub CLI signed in, run the following commands.
+## Sync
 
-```sh
-git init -b main
-git add .
-git commit -m "Initial Implement Strength web app"
-gh repo create implement-strength-web --private --source=. --remote=origin --push
-```
+Sign in online at least once. Subsequent offline edits are queued locally. The app retries on reconnect and checks for changes when reopened or refocused on a browsing screen. Use **Profile → Check for updates** to refresh manually. If both devices changed, choose which complete log to keep. There is no automatic merge. Sign out on shared devices after sync completes.
 
-Import that repository at https://vercel.com/new. Use the repository root, Other framework and public as the output directory, with no build command. Deploy. Check the dashboard and save a test lift on the production domain. Open the site online once before using offline. For releases that change cached assets, increment the version in public/sw.js and close old tabs after updating.
+The Pro preview switch is for testing. There is no billing or server-side entitlement check. Story sharing renders PNGs or silent video locally. Attached story media is not uploaded.
 
-## Data and differences from Android
+## Setup and release
 
-- Profile, avatar and workouts live in local browser storage per origin. Preview deployments and different browsers have separate data. Clearing site data can erase all entries.
-- Export JSON from the Android app, then use Profile → Restore on the web. Version 1 imports replace the profile and workouts after confirmation. Save a backup first. Avatar images are browser-only. There is no automatic backup to an Android folder or cloud sync.
-- Profile → Enable Pro preview unlocks custom catalog entries, grouped events and charts locally. This switch is for testing only. There is no billing or entitlement server.
-- PRs group by implement and lift. Measurements use normalized units, then reps, sets, date and creation time for ties. Estimated 1RM uses Epley. Fastest time uses the shortest duration as in the original.
-- Share exports a portrait PNG or a silent video up to 60 seconds in a browser-supported format. Keep the tab active during rendering. Download the file if native file sharing is unavailable.
-- Keep backups, .env files, signing keys and Android build files outside the repository. The source ZIP is unnecessary for deployment.
+- The dedicated implement-strength-web project already has supabase/schema.sql applied. For a fresh project run it once in SQL Editor and replace the URL and publishable key in public/account.js. Never ship a secret or service role key.
+- Enable email/password and email confirmation. In Supabase Authentication → URL Configuration, set Site URL to the production HTTPS origin and allow that origin with a trailing slash plus http://127.0.0.1:8080/ for development. Verify signup and password reset on the deployed domain. Configure production SMTP before public registration.
+- Run `python3 -m http.server 8080 --bind 127.0.0.1 --directory public` and visit http://127.0.0.1:8080/. For Vercel select Other, public as output directory and no build command. Keep the existing deployment domain for browser migration.
+- Increment the cache version in public/sw.js for asset changes. Close old tabs after deployment and reopen online.
+- The vendored SDK is the unmodified dist/umd/supabase.js from @supabase/supabase-js 2.121.0. Its license is in public/vendor/.
 
-## Optional smoke test
+## Regression test
 
-Start the local server as above. In a second terminal, install Python Playwright and its Chromium browser with `python3 -m pip install playwright` and `python3 -m playwright install chromium`. Run `python3 tests/smoke.py` from the project root on macOS or Linux. This uses a temporary browser profile and saves test artifacts in /tmp.
+With the local server running, Chrome installed and Playwright available to Node, run `node tests/accounts.cjs`. The browser uses the real SDK with simulated Auth and REST responses. It exercises the account transition, offline queue, conflicts, backup import, lift tracking, chart, media downloads and mobile/desktop layout without touching live accounts.

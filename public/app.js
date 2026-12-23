@@ -29,7 +29,7 @@ const defaults = {
   isPremium: false,
 };
 const key = "implement-strength-v1";
-let db = JSON.parse(localStorage.getItem(key)) || {
+let db = {
   schemaVersion: 1,
   profile: { ...defaults },
   implements: catalog(
@@ -57,9 +57,9 @@ function toast(s) {
 }
 function save(next) {
   try {
-    localStorage.setItem(key, JSON.stringify(next));
+    queueSave(next);
   } catch {
-    alert("Could not save. Check browser storage and export a backup.");
+    alert("Could not save. Check browser storage and reload before trying again.");
     return false;
   }
   db = next;
@@ -288,7 +288,7 @@ function home() {
             .map((l) => entry(l))
             .join("") + '<a class="tag" href="#History">Full history →</a>'
         : empty(
-            "Log your first lift or import an Android backup from your profile.",
+            "Log your first lift to start tracking your records.",
           ) + '<a class="button" href="#Profile">Set up profile & import</a>',
     ) +
     "</div>"
@@ -584,15 +584,6 @@ const download = (url, name) => {
   a.download = name;
   a.click();
 };
-function backup() {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify({ ...db, exportedAt: Date.now() })], {
-      type: "application/json",
-    }),
-  );
-  download(url, "implement-strength-" + today() + ".json");
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
 function restore(raw) {
   const d = JSON.parse(raw),
     valid = (x) => typeof x === "string" && x.length > 0,
@@ -639,9 +630,9 @@ function restore(raw) {
   }
   if (
     confirm(
-      "Replace this browser’s profile and workouts with " +
+      "Replace your account’s profile and workouts with " +
         d.workoutLogs.length +
-        " imported lifts? Export first if you want to keep your current data.",
+        " imported lifts? This cannot be undone.",
     ) &&
     save(d)
   ) {
@@ -656,9 +647,9 @@ function profile() {
     panel(
       "Athlete",
       '<form id="athlete" class="stack">' +
-        (localStorage.avatar
+        (db.avatar
           ? '<img class="avatar" alt="Avatar" src="' +
-            esc(localStorage.avatar) +
+            esc(db.avatar) +
             '">'
           : "") +
         '<label>Profile photo<input type="file" accept="image/*" id="avatar"></label>' +
@@ -685,30 +676,40 @@ function profile() {
         '> Enable Pro preview</label><small>Custom lifts, events and charts. No payment.</small><button class="primary">Save profile</button></form>',
     ) +
     panel(
-      "Backup & restore",
-      "<p>Workouts stay in this browser. Clearing site data removes them. Export regularly and before changing devices. Photos are excluded.</p>" +
-        btn("Export JSON backup", "backup") +
-        '<label>Restore Android or web backup<input type="file" id="restore" accept=".json,application/json"></label><small>Restoring replaces saved workouts after confirmation.</small>',
+      "Account",
+      '<strong class="email">' + esc(account.email) + '</strong>' +
+        '<span id="sync" role="status">' + esc(syncMessage) + '</span>' +
+        '<button id="refresh">Check for updates</button>' +
+        '<button id="logout">Sign out</button>' +
+        (hasLegacy() ? '<button id="migrate">Move old browser data</button>' : "") +
+        '<details><summary>Import an older backup</summary><label>Android or web backup<input type="file" id="restore" accept=".json,application/json"></label><small>This replaces your account data after confirmation.</small></details>',
     ) +
     "</div>";
+  if ($("#migrate")) $("#migrate").onclick = () => {
+    if (dirty() || syncing) return toast("Finish syncing first.");
+    migrateLegacy(state);
+  };
+  $("#logout").onclick = logout;
+  $("#refresh").onclick = () => sync(true);
   $("#athlete").onsubmit = async (e) => {
     e.preventDefault();
     let a = Object.fromEntries(new FormData(e.target));
     a.bodyweight = +a.bodyweight || null;
     a.isPremium = !!a.isPremium;
     const file = $("#avatar").files[0];
+    let avatar = db.avatar;
     if (file)
       try {
         let img = await createImageBitmap(file),
           c = document.createElement("canvas");
         c.width = c.height = 192;
         cover(c.getContext("2d"), img);
-        localStorage.avatar = c.toDataURL("image/jpeg", 0.85);
+        avatar = c.toDataURL("image/jpeg", 0.85);
         img.close();
       } catch {
         return toast("Unable to save this photo. Try a smaller JPEG.");
       }
-    if (save({ ...db, profile: a })) {
+    if (save({ ...db, avatar, profile: a })) {
       profile();
       toast("Profile saved");
     }
@@ -874,6 +875,7 @@ function studio(l, k) {
   };
 }
 function route() {
+  if (!ready) return;
   page = Object.hasOwn(paths, location.hash.slice(1))
     ? location.hash.slice(1)
     : "Home";
@@ -932,7 +934,7 @@ document.addEventListener("click", (e) => {
     else route();
   }
   if (a === "rest") timerEnd = +b ? Date.now() + b * 1000 : 0;
-  if (a === "backup") backup();
+
   if (a === "custom" || a === "event") {
     if (!p.isPremium) return toast("Enable Pro preview in Profile first.");
     const c = b || "eventGroups",
@@ -981,7 +983,6 @@ document.addEventListener("click", (e) => {
   }
 });
 window.addEventListener("hashchange", route);
-route();
 if ("serviceWorker" in navigator)
   navigator.serviceWorker
     .register("/sw.js")
