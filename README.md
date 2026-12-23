@@ -14,7 +14,7 @@ Cancel leaves the old data in place. Use **Profile → Move old browser data** l
 
 Sign in online at least once. Subsequent offline edits are queued locally. The app retries on reconnect and checks for changes when reopened or refocused on a browsing screen. Use **Profile → Check for updates** to refresh manually. If both devices changed, choose which complete log to keep. There is no automatic merge. Sign out on shared devices after sync completes.
 
-The Pro preview switch is for testing. There is no billing or server-side entitlement check. Story sharing renders PNGs or silent video locally. Attached story media is not uploaded.
+The Pro preview switch is for testing. There is no billing or server-side entitlement check. Story sharing renders 1080 × 1920 PNG or video locally. MP4 is preferred with WebM fallback. Original audio is included when Web Audio is supported. Keep the tab open during real-time rendering. Use Save for a download or Share on devices with native file sharing. Attached story media is not uploaded.
 
 ## Setup and release
 

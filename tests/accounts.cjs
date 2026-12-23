@@ -84,15 +84,32 @@ let offline = false;
     await click("Progress");await select("implementId","Yoke");await select("exerciseId","Carry");
     await page.waitForSelector(".chart");
     await click("Share");
-    const download = async () => {
+    const download = async (label, pattern) => {
       const result = page.waitForEvent("download");
-      await click("Download");
-      assert.equal(await (await result).failure(),null);
+      await click(label);
+      const item = await result;
+      assert.match(item.suggestedFilename(),pattern);
+      assert.equal(await item.failure(),null);
+      if (label === "Save video") {
+        const bytes = require("node:fs").readFileSync(await item.path());
+        assert(bytes.includes(Buffer.from(item.suggestedFilename().endsWith(".mp4") ? "vide" : "V_VP")));
+      }
+      if (process.env.STORY_TEST_DIR)
+        await item.saveAs(process.env.STORY_TEST_DIR + "/" + item.suggestedFilename());
     };
-    await download();
+    assert.match(await page.locator("canvas").getAttribute("aria-label"),/Yoke — Carry: 200 kg .*PERSONAL RECORD.*#ImplementStrength #Strongman/);
+    assert.equal(await page.evaluate(()=>storyData(logs[0],"distance").badge),"DISTANCE PR");
+    assert.equal(await page.evaluate(()=>storyData(logs[0],"distance").hero),"20 m");
+    await download("Save image",/\.png$/);
+    if (process.env.STORY_TEST_DIR)
+      await page.screenshot({path:process.env.STORY_TEST_DIR+"/preview.png"});
+    await page.setInputFiles("#media","public/icon512.png");
+    await page.waitForSelector("#download:enabled");
+    await click("Clear");
+    await page.waitForSelector("#download:enabled");
     await page.setInputFiles("#media","tests/sample.webm");
-    await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("WEBM"),null,{timeout:15000});
-    await download();
+    await page.waitForFunction(()=>/WEBM|MP4/.test(document.querySelector("#status").textContent),null,{timeout:15000});
+    await download("Save video",/\.(mp4|webm)$/);
     await click("Close");
     await click("Profile");
     await click("Sign out");

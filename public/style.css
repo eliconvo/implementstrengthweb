@@ -54,7 +54,8 @@ main {
   padding-block: 32px 90px;
 }
 #logo {
-  width: 160px;
+  height: 64px;
+  width: auto;
   display: block;
 }
 a,
@@ -286,7 +287,9 @@ dialog::backdrop {
 }
 canvas {
   display: block;
-  max-height: 52dvh;
+  height: auto;
+  width: min(29dvh, 100%);
+  aspect-ratio: 9/16;
   max-width: 100%;
   margin: auto;
 }
@@ -321,9 +324,7 @@ output:not(:empty) {
     justify-content: center;
     padding: 10px;
   }
-  #logo {
-    width: 132px;
-  }
+
   nav {
     position: fixed;
     bottom: 0;
@@ -383,3 +384,12 @@ nav:empty, [hidden] { display: none; }
 #pending { text-align: center; padding: 8px; color: var(--accent); }
 summary { cursor: pointer; color: var(--muted); margin: 12px 0; }
 button:disabled { opacity: .55; cursor: wait; }
+.story .spread { align-items: start; }
+.story small { display: block; margin-top: 5px; }
+.story canvas { border-radius: 9px; background: #111; }
+.story .actions { display: flex; flex-wrap: nowrap; }
+.story button { padding-inline: 10px; }
+.story .actions button { flex: 1; }
+.story #clear { flex: 0 auto; }
+.story #status { text-align: center; margin: 0; }
+.story .primary { background: #df5b36; color: #111; }

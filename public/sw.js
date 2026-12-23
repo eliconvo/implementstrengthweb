@@ -1,8 +1,9 @@
-const version = "implement-v3";
+const version = "implement-v4";
 const assets = [
   "/",
   "/index.html",
   "/app.js",
+  "/story.js",
   "/account.js",
   "/vendor/supabase-2.121.0.js",
   "/style.css",
