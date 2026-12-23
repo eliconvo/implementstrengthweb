@@ -1,4 +1,4 @@
-const version = "implement-v2";
+const version = "implement-v3";
 const assets = [
   "/",
   "/index.html",

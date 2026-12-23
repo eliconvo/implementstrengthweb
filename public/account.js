@@ -11,6 +11,20 @@ function gate(title, body) {
   main.innerHTML = '<div class="gate">' + panel(title, body) + "</div>";
 }
 
+// Keep the pre-account storage key available until the athlete chooses to migrate.
+function openDeviceLog() {
+  try {
+    const local = JSON.parse(localStorage.getItem(key)) || db;
+    local.avatar ??= localStorage.avatar;
+    cacheKey = key;
+    state = {snapshot:local};
+    displayLog();
+    report("This browser only · Sign in from Profile to sync", true);
+  } catch {
+    toast("Could not open browser storage. Your log has not been changed.");
+  }
+}
+
 function authForm(mode = "signIn") {
   const signup = mode === "signup", reset = mode === "reset", recover = mode === "recover";
   const label = signup ? "Create account" : reset ? "Send reset link" : recover ? "Save password" : "Sign in";
@@ -25,6 +39,12 @@ function authForm(mode = "signIn") {
     </form>
     ${recover ? "" : signup || reset ? '<button id="back">Back to sign in</button>' :
       '<button id="signup">Create account</button><button id="reset">Forgot password?</button>'}`);
+  if (!recover && !reset && !signup) {
+    const local = document.createElement("button");
+    local.textContent = hasLegacy() ? "Open existing browser log" : "Continue on this device";
+    local.onclick = openDeviceLog;
+    $(".gate section").append(local);
+  }
   for (const id of ["back", "signup", "reset"]) {
     const button = $("#" + id);
     if (button) button.onclick = () => authForm(id);
@@ -69,6 +89,11 @@ function remember(next) {
 function queueSave(snapshot) {
   if (!ready)
     throw Error("This tab is out of date");
+  if (!account) {
+    localStorage.setItem(key, JSON.stringify(snapshot));
+    state.snapshot = snapshot;
+    return;
+  }
   remember({snapshot, base:state.base, revision:uid()});
   void sync();
 }
@@ -118,7 +143,7 @@ function resolveConflict(row) {
 // A conditional write protects other devices. Keep newer local edits queued
 // if the athlete saves again while the previous request is in flight.
 async function sync(refresh = false) {
-  if (!ready || syncing) return;
+  if (!ready || !account || syncing) return;
   syncing = true;
   try {
     if (refresh && !dirty()) {
@@ -157,6 +182,7 @@ async function sync(refresh = false) {
 }
 
 async function logout() {
+  if (!account) return location.replace("/");
   if (ready && (dirty() || syncing)) return toast("Finish syncing before signing out.");
   const {error} = await client.auth.signOut({scope:"local"});
   if (error) return toast(error.message);
@@ -173,7 +199,7 @@ function migrateLegacy(row) {
   if (!confirm("Move this browser’s profile and " + old.workoutLogs.length +
     " lifts to " + account.email + "?" + warning +
     " Cancel to leave the original on this device.")) return false;
-  remember({snapshot:{...old, avatar:localStorage.avatar}, base:row?.revision ?? null, revision:uid()});
+  remember({snapshot:{...old, avatar:old.avatar ?? localStorage.avatar}, base:row?.revision ?? null, revision:uid()});
   localStorage.removeItem(key);
   localStorage.removeItem("avatar");
   displayLog();
@@ -204,9 +230,11 @@ async function openAccount() {
 
 client.auth.onAuthStateChange((event, session) => {
   if (!session) {
+    if (!account && ready) return;
     if (account) return location.replace("/");
     return authForm();
   }
+  if (ready && !account) return location.replace("/");
   if (account && account.id !== session.user.id) return location.replace("/");
   if (event === "PASSWORD_RECOVERY" || recovery) {
     account = session.user;

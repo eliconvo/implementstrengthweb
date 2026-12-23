@@ -630,7 +630,7 @@ function restore(raw) {
   }
   if (
     confirm(
-      "Replace your account’s profile and workouts with " +
+      (account ? "Replace your account’s" : "Replace this browser’s") + " profile and workouts with " +
         d.workoutLogs.length +
         " imported lifts? This cannot be undone.",
     ) &&
@@ -677,12 +677,13 @@ function profile() {
     ) +
     panel(
       "Account",
-      '<strong class="email">' + esc(account.email) + '</strong>' +
+      (account ? '<strong class="email">' + esc(account.email) + '</strong>' +
         '<span id="sync" role="status">' + esc(syncMessage) + '</span>' +
         '<button id="refresh">Check for updates</button>' +
-        '<button id="logout">Sign out</button>' +
-        (hasLegacy() ? '<button id="migrate">Move old browser data</button>' : "") +
-        '<details><summary>Import an older backup</summary><label>Android or web backup<input type="file" id="restore" accept=".json,application/json"></label><small>This replaces your account data after confirmation.</small></details>',
+        '<button id="logout">Sign out</button>'
+        : '<p>Saved only in this browser. Sign in to move this log to your account.</p><button id="logout">Sign in to sync</button>') +
+        (account && hasLegacy() ? '<button id="migrate">Move old browser data</button>' : "") +
+        '<details><summary>Import an older backup</summary><label>Android or web backup<input type="file" id="restore" accept=".json,application/json"></label><small>This replaces your profile and workouts after confirmation.</small></details>',
     ) +
     "</div>";
   if ($("#migrate")) $("#migrate").onclick = () => {
@@ -690,7 +691,7 @@ function profile() {
     migrateLegacy(state);
   };
   $("#logout").onclick = logout;
-  $("#refresh").onclick = () => sync(true);
+  if (account) $("#refresh").onclick = () => sync(true);
   $("#athlete").onsubmit = async (e) => {
     e.preventDefault();
     let a = Object.fromEntries(new FormData(e.target));
